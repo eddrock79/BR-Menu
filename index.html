@@ -10,9 +10,11 @@
 <title>The Black Rose Tavern — Menu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://use.typekit.net/gqs7riy.css">
+<link rel="preconnect" href="https://use.typekit.net" crossorigin><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="stylesheet" href="https://use.typekit.net/gqs7riy.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://use.typekit.net/gqs7riy.css"></noscript>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="merch.js?v=20261220b" data-pub="br"></script>
 <script>
 /*
  * Customer menu access window
@@ -2917,6 +2919,7 @@ function selectCat(id){
   if(cat && cat.group) activeGroup = cat.group;
   render();
 }
+window.MERCH_SHOWING = function(){ return activeGroup==='merch'; };
 function selectGroup(g){
   activeGroup = g; query='';
   const first = menu.categories.find(c=>c.group===g);
@@ -3209,6 +3212,7 @@ function renderBrowseView(){
         <img class="mb-card-img" src="members-card.jpg" alt="">
       </span>` : ''}
     </button>
+    ${window.merchBanner ? merchBanner("selectGroup('merch')") : ''}
     <a class="spin-cta" href="https://rockboardbr.hauntedpubs.co.uk/?src=menu" aria-label="Rockboard Jukebox — you call the next track">
       <span class="spin-copy">
         <span class="spin-title">Rockboard Jukebox</span>
@@ -3233,22 +3237,24 @@ function renderBrowseView(){
 
   if(!query.trim()){
     h += '<div class="group-toggle">';
-    [['drink','Drinks'],['food','Food'],['members','Members']].filter(([g])=>!(g==='food'&&ks==='closed')).forEach(([g,label])=>{
+    [['drink','Drinks'],['food','Food'],['members','Members']].concat(window.renderMerch?[['merch','Merch']]:[]).filter(([g])=>!(g==='food'&&ks==='closed')).forEach(([g,label])=>{
       h += `<button class="group-toggle-btn ${activeGroup===g?'active':''}" onclick="selectGroup('${g}')">${label}</button>`;
     });
     h += '</div>';
   }
 
-  h += '<div class="cat-scroll">';
-  categoriesInGroup(activeGroup).forEach(c=>{
+  if(activeGroup!=='merch') h += '<div class="cat-scroll">';
+  if(activeGroup!=='merch') categoriesInGroup(activeGroup).forEach(c=>{
     h += `<button class="cat-pill ${activeCat===c.id && !query.trim()?'active':''}" onclick="selectCat('${c.id}')">${escapeHtml(c.name)}</button>`;
   });
-  h += '</div>';
+  if(activeGroup!=='merch') h += '</div>';
 
   if(query.trim()){
     const results = searchAllItems(query).filter(({item})=>{ if(ks!=='closed') return true; const c=menu.categories.find(cc=>cc.items.includes(item)); return !(c && c.group==='food'); });
     if(!results.length) h += `<div class="empty-state">Nothing matches your search.</div>`;
     else results.forEach(({item,catName})=>{ h += itemCardHtml(item,catName); });
+  } else if(activeGroup==='merch' && window.renderMerch){
+    h += renderMerch();
   } else {
     const cat = menu.categories.find(c=>c.id===activeCat) || menu.categories[0];
     const items = cat ? cat.items : [];
