@@ -15,6 +15,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="merch.js?v=20261220b" data-pub="br"></script>
+<script src="quick-tiles.js?v=20261220a"></script>
 <script>
 /*
  * Customer menu access window
@@ -3191,49 +3192,26 @@ function renderWhiskyGrouped(cat){
 function renderBrowseView(){
   if(!menu.categories.length){ return '<div class="empty-state">No menu items yet.</div>'; }
   let h = '';
-  h += `<div class="ordering-closed-banner"><span class="ordering-banner-kicker">Order at the bar</span><span class="ordering-banner-copy">Build your list here, then show it to the bar staff.</span></div>`;
   const ks = kitchenState();
-  if(ks==='closing') h += `<div class="ordering-closed-banner kitchen-banner"><span class="ordering-banner-kicker">Kitchen closes at 9pm</span><span class="ordering-banner-copy">Last chance for food: order at the bar before 9pm.</span></div>`;
-  if(ks==='closed') h += `<div class="ordering-closed-banner kitchen-banner closed"><span class="ordering-banner-copy">The kitchen is closed for tonight. Food is served until 9pm.</span></div>`;
   if(ks==='closed'){
     if(activeGroup==='food') activeGroup='drink';
     const ac = menu.categories.find(c=>c.id===activeCat);
     if(ac && ac.group==='food'){ const first = categoriesInGroup('drink')[0]; if(first) activeCat = first.id; }
   }
-  h += `<div class="toolbar">
-    <button class="members-banner ${hasMembersCardImage ? '' : 'members-banner-solo'}" onclick="selectCat('members')">
-      <span class="mb-text">
-        <span class="mb-kicker">Membership</span>
-        <span class="mb-title">Black Rose Members Card</span>
-        <span class="mb-price">Just £4.00</span>
-        <span class="mb-sub">Get yours at the bar · Tap for member prices</span>
-      </span>
-      ${hasMembersCardImage ? `<span class="mb-card-visual" aria-hidden="true">
-        <img class="mb-card-img" src="members-card.jpg" alt="">
-      </span>` : ''}
-    </button>
-    ${window.merchBanner ? merchBanner("selectGroup('merch')") : ''}
-    <a class="spin-cta" href="https://rockboardbr.hauntedpubs.co.uk/?src=menu" aria-label="Rockboard Jukebox — you call the next track">
-      <span class="spin-copy">
-        <span class="spin-title">Rockboard Jukebox</span>
-        <span class="spin-sub">You call the next track</span>
-      </span>
-      <span class="spin-arrow" aria-hidden="true">›</span>
-    </a>
-    <button class="spin-cta" onclick="openWheel()" aria-label="Let The Spirits Decide">
-      <span class="spin-copy">
-        <span class="spin-title">Let The Spirits Decide</span>
-      </span>
-      <span class="spin-arrow" aria-hidden="true">›</span>
-    </button>
-    ${tableSlug
+  if(window.qtNotice){
+    // compact top (20 Dec 2026): one notice line, members card, then picture tiles
+    h += qtNotice(ks);   // kitchen state on top, then order at the bar
+    h += `<div class="toolbar">`;
+    h += qtMembers({ onclick: "selectGroup('members')", kicker: 'Membership', title: 'Black Rose Members Card', img: hasMembersCardImage ? 'members-card.jpg' : '' });
+    h += qtTiles([
+      { title: 'Merch', sub: 'Hoodies, tees & totes', onclick: "selectGroup('merch');merchScroll()" },
+      { title: 'Rockboard jukebox', sub: 'You call the next track', href: 'https://rockboardbr.hauntedpubs.co.uk/?src=menu' } ]);
+    h += `<input type="text" id="search-input" placeholder="Search the menu…" value="${escapeHtml(query)}" oninput="query=this.value; render()">`;
+    h += tableSlug
       ? `<div class="table-tag"><span>My list</span> · <span>code</span> <b>${escapeHtml(tableLabel)}</b> · <a href="#" onclick="leaveTable(); return false;" style="color:var(--text-dim);">new list</a></div>`
-      : `<button class="group-order-hero" onclick="openJoin()">
-          <span class="group-title">Join a friend's list</span>
-          <span class="group-sub">Got their 4-digit code? Add to the same list</span>
-        </button>`}
-    <input type="text" id="search-input" placeholder="Search the menu…" value="${escapeHtml(query)}" oninput="query=this.value; render()">
-  </div>`;
+      : qtJoin();
+    h += `</div>`;
+  }
 
   if(!query.trim()){
     h += '<div class="group-toggle">';
@@ -3265,6 +3243,7 @@ function renderBrowseView(){
     } else if(cat && cat.id==='whisky'){
       h += renderWhiskyGrouped(cat);
     } else {
+      if(cat.wheel && window.qtSpin && items.some(i=>!is86(i))) h += qtSpin(cat);
       items.forEach(it=>{ h += itemCardHtml(it); });
     }
   }
